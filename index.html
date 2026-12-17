@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Open It</title>
+<meta name="claude:search" content="An animated 3D anniversary surprise for Sana. Tap through glowing particles that become a heart, her name and a love message, ending with a letter.">
+<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Cormorant+Garamond:ital,wght@0,500;1,500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--sky:#12061f;--plum:#3a0d3f;--rose:#ff4d8d;--gold:#ffd59a;--text:#fff1f6;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html,body{margin:0;height:100%;overflow:hidden}
+body{background:radial-gradient(circle at 50% 42%,var(--plum),var(--sky) 70%);color:var(--text);font-family:'Cormorant Garamond',Georgia,serif;text-align:center}
+canvas{position:fixed;inset:0;touch-action:none}
+#ui{position:fixed;left:0;right:0;bottom:0;padding:0 24px calc(34px + env(safe-area-inset-bottom,0px));pointer-events:none}
+#line{font-size:1.5rem;font-style:italic;margin:0 0 18px;min-height:3.6em;text-shadow:0 0 12px #000;transition:opacity .6s}
+button{pointer-events:auto;font:500 1.15rem 'Cormorant Garamond',Georgia,serif;color:var(--sky);background:var(--gold);border:0;border-radius:40px;padding:13px 34px;box-shadow:0 0 28px #ffd59a88;cursor:pointer}
+button:focus-visible{outline:3px solid var(--rose);outline-offset:3px}
+#letter{position:fixed;inset:0;display:none;place-items:center;padding:20px;background:#12061fcc;overflow:auto}
+#letter div{max-width:30rem;font-size:1.35rem;line-height:1.55}
+h1{font:400 3.6rem 'Great Vibes',cursive;color:var(--gold);margin:0}
+</style>
+</head>
+<body>
+<div id="ui"><p id="line" aria-live="polite">Sana, I made something for you.</p><button id="btn">Open your surprise</button></div>
+<div id="letter"><div>
+<h1>My Sana,</h1>
+<p>Every day with you is my favourite day. You turned an ordinary life into a home, and my heart still jumps when you smile.</p>
+<p>Thank you for choosing me. I would choose you again, in every lifetime.</p>
+<p>Happy anniversary, my love.</p>
+<button id="again">Watch it again</button>
+</div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const N=innerWidth<700?5000:9000;
+const R=Math.random;
+
+const scene=new THREE.Scene();
+const cam=new THREE.PerspectiveCamera(60,1,.1,2000);
+const ren=new THREE.WebGLRenderer({antialias:true,alpha:true});
+ren.setPixelRatio(Math.min(devicePixelRatio,2));
+document.body.prepend(ren.domElement);
+
+function dot(){
+  const c=document.createElement('canvas');c.width=c.height=64;
+  const g=c.getContext('2d'),r=g.createRadialGradient(32,32,0,32,32,32);
+  r.addColorStop(0,'#fff');r.addColorStop(.25,'rgba(255,255,255,.8)');r.addColorStop(1,'rgba(255,255,255,0)');
+  g.fillStyle=r;g.fillRect(0,0,64,64);
+  return new THREE.CanvasTexture(c);
+}
+const tex=dot();
+function points(pos,col,size){
+  const g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.BufferAttribute(pos,3));
+  g.setAttribute('color',new THREE.BufferAttribute(col,3));
+  const p=new THREE.Points(g,new THREE.PointsMaterial({size,map:tex,vertexColors:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));
+  scene.add(p);return p;
+}
+function fill(fn){const a=new Float32Array(N*3);for(let i=0;i<N;i++)a.set(fn(i),i*3);return a}
+
+const galaxy=()=>fill(i=>{
+  const r=4+R()*55,a=r*.16+(i%4)*Math.PI/2+R()*.5;
+  return [Math.cos(a)*r,(R()-.5)*8+Math.sin(a)*r*.45,Math.sin(a)*r*.5];
+});
+const heart=()=>fill(()=>{
+  const t=R()*Math.PI*2,s=Math.pow(R(),.18);
+  return [16*Math.pow(Math.sin(t),3)*s*1.25,(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t))*s*1.25+3,(R()-.5)*11*Math.sqrt(1-s*s*.8)];
+});
+function words(lines){
+  const c=document.createElement('canvas');c.width=600;c.height=400;
+  const g=c.getContext('2d');g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';
+  lines.forEach((l,i)=>{
+    let s=190;do{g.font=`bold ${s}px Georgia,serif`;s-=5}while(g.measureText(l).width>570);
+    g.fillText(l,300,200+(i-(lines.length-1)/2)*170);
+  });
+  const d=g.getImageData(0,0,600,400).data,p=[];
+  for(let y=0;y<400;y+=2)for(let x=0;x<600;x+=2)if(d[(y*600+x)*4+3]>128)p.push([(x-300)*.085,(200-y)*.085+3]);
+  return fill(()=>{const q=p[R()*p.length|0];return [q[0],q[1],(R()-.5)*2]});
+}
+
+const scenes=[
+  [galaxy,'Sana, I made something for you.','Open your surprise'],
+  [heart,'This is my heart. It has been yours for a while now.','Keep going'],
+  [()=>words(['SANA']),'The most beautiful word I know.','Keep going'],
+  [()=>words(['I LOVE','YOU']),'Today, tomorrow and always.','One last thing'],
+  [heart,'Happy anniversary, my love.','Read my letter']
+];
+
+const pos=galaxy();let target=pos.slice(),step=0;
+const col=new Float32Array(N*3),pal=['#ff4d8d','#ff8fb8','#ffd59a','#fff1f6','#c86bff'].map(h=>new THREE.Color(h));
+for(let i=0;i<N;i++){const c=pal[R()*pal.length|0];col.set([c.r,c.g,c.b],i*3)}
+const main=points(pos,col,.85);
+
+const sp=new Float32Array(2400),sc=new Float32Array(2400).fill(.6);
+for(let i=0;i<2400;i++)sp[i]=(R()-.5)*300;
+const stars=points(sp,sc,.9);
+
+// fireworks
+const bursts=[];
+function burst(){
+  const n=220,p=new Float32Array(n*3),c=new Float32Array(n*3),v=[],k=pal[R()*pal.length|0];
+  const o=[(R()-.5)*30,R()*30-5,-5];
+  for(let i=0;i<n;i++){
+    p.set(o,i*3);c.set([k.r,k.g,k.b],i*3);
+    const d=new THREE.Vector3(R()-.5,R()-.5,R()-.5).normalize().multiplyScalar(.2+R()*.25);v.push(d);
+  }
+  const m=points(p,c,1);m.userData={v,life:1};bursts.push(m);
+}
+
+let mx=0,my=0;
+addEventListener('pointermove',e=>{mx=e.clientX/innerWidth-.5;my=e.clientY/innerHeight-.5});
+function size(){
+  ren.setSize(innerWidth,innerHeight);
+  cam.aspect=innerWidth/innerHeight;
+  cam.position.z=Math.max(52,31/(Math.tan(Math.PI/6)*cam.aspect));
+  cam.updateProjectionMatrix();
+}
+addEventListener('resize',size);size();
+
+function go(n){
+  step=n;const [shape,text,label]=scenes[n];target=shape();
+  $('line').style.opacity=0;
+  setTimeout(()=>{$('line').textContent=text;$('line').style.opacity=1},600);
+  $('btn').textContent=label;
+  if(n===4)for(let i=0;i<8;i++)setTimeout(burst,i*350);
+}
+$('btn').onclick=()=>{
+  if(step<4)go(step+1);
+  else{$('letter').style.display='grid';$('ui').style.display='none'}
+};
+$('again').onclick=()=>{$('letter').style.display='none';$('ui').style.display='';go(0)};
+
+function frame(ms){
+  const t=ms/1000;
+  for(let i=0;i<pos.length;i++)pos[i]+=(target[i]-pos[i])*(.025+(i%97)/3000);
+  main.geometry.attributes.position.needsUpdate=true;
+  const isHeart=step===1||step===4;
+  const beat=isHeart?1+.06*Math.pow(Math.max(0,Math.sin(t*4)),6):1;
+  main.scale.setScalar(beat);
+  main.rotation.y=step===0?Math.sin(t*.2)*.6:Math.sin(t*.6)*(isHeart?.45:.15);
+  stars.rotation.y=t*.01;
+  if(step===4&&R()<.02)burst();
+  for(let b=bursts.length-1;b>=0;b--){
+    const m=bursts[b],a=m.geometry.attributes.position.array;
+    m.userData.v.forEach((v,i)=>{v.y-=.003;v.multiplyScalar(.98);a[i*3]+=v.x;a[i*3+1]+=v.y;a[i*3+2]+=v.z});
+    m.geometry.attributes.position.needsUpdate=true;
+    m.material.opacity=m.userData.life-=.01;
+    if(m.userData.life<=0){scene.remove(m);m.geometry.dispose();m.material.dispose();bursts.splice(b,1)}
+  }
+  cam.position.x+=(mx*14-cam.position.x)*.04;
+  cam.position.y+=(-my*10-cam.position.y)*.04;
+  cam.lookAt(0,0,0);
+  ren.render(scene,cam);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
